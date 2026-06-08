@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0E0E0E" />
+  <title>Prédicteur de 1RM — Forceux Académie</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: #0E0E0E;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      color: #F2F2F2;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 1.25rem 1rem 3rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* ── Header ── */
+    .header {
+      margin-bottom: 1.5rem;
+    }
+
+    .logo {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #E63946;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    .page-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #F2F2F2;
+      line-height: 1.2;
+    }
+
+    .page-subtitle {
+      font-size: 14px;
+      font-weight: 400;
+      color: #7A7A7A;
+      margin-top: 0.4rem;
+      line-height: 1.5;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #141416;
+      border: 1px solid #2E2E2E;
+      border-radius: 14px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #7A7A7A;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.875rem;
+    }
+
+    /* ── Movement selector ── */
+    .movement-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-move {
+      flex: 1;
+      padding: 11px 6px;
+      border-radius: 8px;
+      border: 1px solid #2E2E2E;
+      background: #1C1C1E;
+      color: #7A7A7A;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-move:hover { border-color: #E63946; color: #F2F2F2; background: #262626; }
+    .btn-move.active { background: #E63946; border-color: #E63946; color: #fff; }
+    .btn-move:active { transform: scale(0.97); }
+
+    /* ── Inputs ── */
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #7A7A7A;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 7px;
+    }
+
+    .field input {
+      width: 100%;
+      background: #1C1C1E;
+      border: 1px solid #2E2E2E;
+      border-radius: 8px;
+      color: #F2F2F2;
+      font-size: 18px;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      padding: 12px;
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .field input:focus { border-color: #E63946; }
+    .field input::placeholder { color: #2E2E2E; font-weight: 400; }
+
+    /* ── CTA ── */
+    .btn-calc {
+      width: 100%;
+      padding: 15px;
+      background: #E63946;
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: background 0.15s;
+      letter-spacing: 0.02em;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-calc:hover { background: #FF4D5A; }
+    .btn-calc:active { background: #B02A34; transform: scale(0.98); }
+
+    /* ── Error ── */
+    .error-msg {
+      background: rgba(230,57,70,0.1);
+      border: 1px solid #E63946;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 400;
+      color: #FF4D5A;
+      display: none;
+    }
+
+    /* ── Results section ── */
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    /* ── Formula cards ── */
+    .formula-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .formula-card {
+      background: #1C1C1E;
+      border: 1px solid #2E2E2E;
+      border-radius: 10px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+
+    .formula-card.highlight {
+      border-color: #E63946;
+      background: rgba(230, 57, 70, 0.08);
+    }
+
+    .formula-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #7A7A7A;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    .formula-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: #F2F2F2;
+      line-height: 1;
+    }
+
+    .formula-card.highlight .formula-value { color: #E63946; }
+
+    .formula-sub {
+      font-size: 10px;
+      font-weight: 400;
+      color: #7A7A7A;
+      margin-top: 4px;
+    }
+
+    .formula-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 800;
+      background: #E63946;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 5px;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      border: none;
+      border-top: 1px solid #242424;
+    }
+
+    /* ── Table ── */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+    }
+
+    thead th {
+      text-align: left;
+      color: #7A7A7A;
+      font-weight: 800;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 8px 10px;
+      border-bottom: 1px solid #2E2E2E;
+    }
+
+    tbody td {
+      padding: 11px 10px;
+      border-bottom: 1px solid #1C1C1E;
+      color: #F2F2F2;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr:active td { background: #262626; }
+
+    tbody tr.zone-warmup td { }
+    tbody tr.zone-work td { background: rgba(230,57,70,0.06); }
+    tbody tr.zone-max td { background: rgba(230,57,70,0.14); }
+
+    .td-pct { color: #B3B3B3; font-weight: 400; }
+    .td-charge { font-weight: 800; color: #F2F2F2; }
+
+    .zone-badge {
+      font-size: 10px;
+      font-weight: 800;
+      font-family: 'Inter', sans-serif;
+      padding: 3px 8px;
+      border-radius: 20px;
+      background: #2E2E2E;
+      color: #7A7A7A;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .zone-badge.work { background: rgba(230,57,70,0.18); color: #FF4D5A; }
+    .zone-badge.max { background: #E63946; color: #fff; }
+
+    /* ── Note ── */
+    .note {
+      font-size: 12px;
+      font-weight: 400;
+      color: #7A7A7A;
+      line-height: 1.6;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 400;
+      color: #7A7A7A;
+      margin-top: 1.5rem;
+    }
+
+    .footer a {
+      color: #E63946;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 360px) {
+      .formula-value { font-size: 18px; }
+      .formula-label { font-size: 9px; }
+      .btn-move { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <p class="logo">Forceux Académie</p>
+      <h1 class="page-title">Prédicteur de 1RM</h1>
+      <p class="page-subtitle">Estime ton maximum sur une rep et génère ton tableau de charges d'entraînement.</p>
+    </div>
+
+    <!-- Mouvement -->
+    <div class="card">
+      <p class="card-title">Mouvement</p>
+      <div class="movement-group" role="group" aria-label="Sélection du mouvement">
+        <button class="btn-move active" data-move="Squat" onclick="selectMove(this)">Squat</button>
+        <button class="btn-move" data-move="Bench Press" onclick="selectMove(this)">Bench</button>
+        <button class="btn-move" data-move="Deadlift" onclick="selectMove(this)">Deadlift</button>
+      </div>
+    </div>
+
+    <!-- Inputs -->
+    <div class="card">
+      <p class="card-title">Ta série</p>
+      <div class="inputs-grid">
+        <div class="field">
+          <label for="fa-weight">Charge (kg)</label>
+          <input
+            type="number"
+            id="fa-weight"
+            placeholder="140"
+            min="1"
+            max="999"
+            step="0.5"
+            inputmode="decimal"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field">
+          <label for="fa-reps">Reps</label>
+          <input
+            type="number"
+            id="fa-reps"
+            placeholder="5"
+            min="1"
+            max="30"
+            step="1"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="error-msg" id="fa-error">
+      Saisis un poids valide et un nombre de reps entre 1 et 30.
+    </div>
+
+    <!-- CTA -->
+    <button class="btn-calc" onclick="calculate()">Calculer mon 1RM</button>
+
+    <!-- Results -->
+    <div class="results" id="fa-results">
+
+      <!-- Formulas -->
+      <div class="card">
+        <p class="card-title">Résultats — 3 formules</p>
+        <div class="formula-cards">
+          <div class="formula-card">
+            <div class="formula-label">Epley</div>
+            <div class="formula-value" id="res-epley">—</div>
+            <div class="formula-sub">kg</div>
+          </div>
+          <div class="formula-card highlight">
+            <div class="formula-label">Brzycki</div>
+            <div class="formula-value" id="res-brzycki">—</div>
+            <div class="formula-sub">kg</div>
+            <span class="formula-badge">Référence</span>
+          </div>
+          <div class="formula-card">
+            <div class="formula-label">Lombardi</div>
+            <div class="formula-value" id="res-lombardi">—</div>
+            <div class="formula-sub">kg</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <p class="card-title">Tableau de charges — Brzycki</p>
+        <div class="table-wrap">
+          <table aria-label="Tableau de pourcentages de la 1RM estimée">
+            <thead>
+              <tr>
+                <th>%</th>
+                <th>Charge</th>
+                <th>Zone</th>
+              </tr>
+            </thead>
+            <tbody id="pct-table"></tbody>
+          </table>
+        </div>
+        <hr class="divider" style="margin: 1rem 0;" />
+        <p class="note">Brzycki est la référence en powerlifting pour les séries de 1 à 10 reps. Epley surestime sur les hautes reps, Lombardi sur les séries longues.</p>
+      </div>
+
+    </div>
+
+    <div class="footer">
+      Un outil <a href="https://forceux-academie.com" target="_blank" rel="noopener">Forceux Académie</a>
+    </div>
+
+  </div>
+
+  <script>
+    let selectedMove = 'Squat';
+
+    function selectMove(btn) {
+      document.querySelectorAll('.btn-move').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedMove = btn.dataset.move;
+    }
+
+    function epley(w, r)    { return r === 1 ? w : w * (1 + r / 30); }
+    function brzycki(w, r)  { return r === 1 ? w : w * (36 / (37 - r)); }
+    function lombardi(w, r) { return r === 1 ? w : w * Math.pow(r, 0.1); }
+
+    function round2(v) { return Math.round(v / 2.5) * 2.5; }
+
+    function getZone(pct) {
+      if (pct >= 95) return { label: 'Max',          cls: 'max',  row: 'zone-max'  };
+      if (pct >= 75) return { label: 'Travail',       cls: 'work', row: 'zone-work' };
+      return             { label: 'Échauffement',  cls: '',     row: 'zone-warmup' };
+    }
+
+    function calculate() {
+      const w    = parseFloat(document.getElementById('fa-weight').value);
+      const r    = parseInt(document.getElementById('fa-reps').value);
+      const errEl = document.getElementById('fa-error');
+      const res   = document.getElementById('fa-results');
+
+      if (!w || !r || w <= 0 || r < 1 || r > 30) {
+        errEl.style.display = 'block';
+        res.classList.remove('visible');
+        return;
+      }
+
+      errEl.style.display = 'none';
+
+      const e = round2(epley(w, r));
+      const b = round2(brzycki(w, r));
+      const l = round2(lombardi(w, r));
+
+      document.getElementById('res-epley').textContent   = e;
+      document.getElementById('res-brzycki').textContent = b;
+      document.getElementById('res-lombardi').textContent = l;
+
+      const pcts  = [50, 55, 60, 65, 70, 75, 80, 85, 90, 92.5, 95, 97.5];
+      const tbody = document.getElementById('pct-table');
+      tbody.innerHTML = '';
+
+      pcts.forEach(pct => {
+        const charge = round2(b * pct / 100);
+        const zone   = getZone(pct);
+        const tr     = document.createElement('tr');
+        tr.className = zone.row;
+        tr.innerHTML =
+          `<td class="td-pct">${pct}%</td>` +
+          `<td class="td-charge">${charge} kg</td>` +
+          `<td><span class="zone-badge ${zone.cls}">${zone.label}</span></td>`;
+        tbody.appendChild(tr);
+      });
+
+      res.classList.add('visible');
+
+      setTimeout(() => {
+        res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+    }
+
+    ['fa-weight', 'fa-reps'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          calculate();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
